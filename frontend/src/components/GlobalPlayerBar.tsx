@@ -782,6 +782,7 @@ function MobilePlayerSheet({
   isDragging,
   label,
   closeLabel,
+  sheetKind = "track",
   headerCenter,
   headerActions,
   onCloseSheet,
@@ -798,6 +799,7 @@ function MobilePlayerSheet({
   isDragging: boolean;
   label: string;
   closeLabel: string;
+  sheetKind?: "track" | "lounge";
   headerCenter?: ReactNode;
   headerActions?: ReactNode;
   onCloseSheet: () => void;
@@ -814,7 +816,7 @@ function MobilePlayerSheet({
     >
       <div
         ref={sheetDialog.dialogRef}
-        className="now-playing"
+        className={`now-playing now-playing--${sheetKind}`}
         data-phone-landscape={phoneLandscape || undefined}
         role="dialog"
         aria-modal="true"
@@ -1067,6 +1069,7 @@ function EmptyPlayerShell({
           isDragging={sheet.isDragging}
           label="Lounge"
           closeLabel="Close Lounge"
+          sheetKind="lounge"
           onCloseSheet={sheet.closeSheet}
           onPointerDown={sheet.handleSheetPointerDown}
           onPointerMove={sheet.handleSheetPointerMove}
