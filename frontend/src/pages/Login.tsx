@@ -4,7 +4,7 @@ import type { FormEvent } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { useAurralAccount } from "../contexts/AurralAccountContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-import { useSiteLogo } from "../hooks/useSiteLogo";
+import { APP_MARK, APP_NAME } from "../appBrand";
 import { getAppBasePath } from "../utils/basePath.ts";
 import { AurralSignInModal } from "../components/aurralAccount/AurralSignInModal";
 import { ArrowLeft } from "../components/icons";
@@ -122,19 +122,17 @@ function redirectToWebHubLogin() {
 }
 
 function LoginCardHeader({
-  logo,
   title,
   connectNotice,
   local,
 }: {
   local: boolean;
-  logo: ReturnType<typeof useSiteLogo>;
   title: string;
   connectNotice: string | null;
 }) {
   return (
     <div className="login-header">
-      {!local && <img src={logo.src} alt="Aurral" className={`login-logo${logo.className}`} />}
+      {!local && <img src={APP_MARK} alt={APP_NAME} className="login-logo" />}
       <h1 className="login-title">{title}</h1>
       {local && <p className="login-subtitle">Use your local username and password.</p>}
       {activeServer?.name ? <p className="hosted-address">{hostOf(activeServer.address)}</p> : null}
@@ -143,13 +141,7 @@ function LoginCardHeader({
   );
 }
 
-function LoginBrowserWaitingCard({
-  logo,
-  provider,
-}: {
-  logo: ReturnType<typeof useSiteLogo>;
-  provider: "hub" | "oidc";
-}) {
+function LoginBrowserWaitingCard({ provider }: { provider: "hub" | "oidc" }) {
   const subtitle =
     provider === "oidc"
       ? "Finish signing in with SSO in your browser. It will return to a local 127.0.0.1 address on this computer, then bring you back here."
@@ -158,7 +150,7 @@ function LoginBrowserWaitingCard({
     <main className="login-page">
       <div className="login-card">
         <div className="login-header">
-          <img src={logo.src} alt="Aurral" className={`login-logo${logo.className}`} />
+          <img src={APP_MARK} alt={APP_NAME} className="login-logo" />
           <h1 className="login-title">Finish in your browser</h1>
           <p className="login-subtitle">{subtitle}</p>
         </div>
@@ -180,7 +172,6 @@ function LoginOptions({
   hubOrigin,
   passwordSignIn,
   onShowLocal,
-  logo,
   hubEnabled,
   oidcEnabled,
   googleEnabled,
@@ -191,7 +182,6 @@ function LoginOptions({
   onOidcLogin,
   onGoogleLogin,
 }: {
-  logo: ReturnType<typeof useSiteLogo>;
   hubEnabled: boolean;
   oidcEnabled: boolean;
   googleEnabled: boolean;
@@ -230,10 +220,10 @@ function LoginOptions({
               <DotLoader size="sm" label={null} />
             ) : (
               <img
-                src={logo.src}
+                src={`${import.meta.env.BASE_URL}arralogo.svg`}
                 alt=""
                 aria-hidden="true"
-                className={`auth-brand-mark${logo.className}`}
+                className="auth-brand-mark"
               />
             )}
             {resolveHubButtonLabel(hubPhase)}
@@ -677,12 +667,11 @@ function resolveLoginTitle(local: boolean) {
   if (activeServer && !onThisComputer) {
     return `Sign in to ${activeServer.name || hostOf(activeServer.address)}`;
   }
-  return local ? "Log in to this server" : "Welcome back";
+  return local ? "Log in to this server" : `Sign in to ${APP_NAME}`;
 }
 
 const Login = () => {
   useDocumentTitle("Sign in");
-  const logo = useSiteLogo();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -746,8 +735,8 @@ const Login = () => {
     window.location.assign(buildApiUrl("/api/auth/google/login"));
   };
 
-  if (hubPhase === "browser") return <LoginBrowserWaitingCard logo={logo} provider="hub" />;
-  if (oidcPhase === "browser") return <LoginBrowserWaitingCard logo={logo} provider="oidc" />;
+  if (hubPhase === "browser") return <LoginBrowserWaitingCard provider="hub" />;
+  if (oidcPhase === "browser") return <LoginBrowserWaitingCard provider="oidc" />;
 
   return (
     <main className="login-page login-page--account">
@@ -766,14 +755,12 @@ const Login = () => {
         )}
         <LoginCardHeader
           local={showLocalForm}
-          logo={logo}
           title={resolveLoginTitle(localFormVisible)}
           connectNotice={connectNotice}
         />
 
         {!localFormVisible && (
           <LoginOptions
-            logo={logo}
             hubEnabled={hubEnabled}
             hubOrigin={hubOrigin}
             passwordSignIn={passwordSignIn}

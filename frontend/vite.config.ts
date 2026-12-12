@@ -90,6 +90,7 @@ export default defineConfig(({ mode }) => {
           "favicon.ico",
           "favicon.svg",
           "icons/*.png",
+          "icons/528hz-v1.svg",
           "spotify-oauth-callback.js",
         ],
         workbox: {
@@ -117,8 +118,8 @@ export default defineConfig(({ mode }) => {
           ],
         },
         manifest: {
-          name: "Aurral - Music Discovery",
-          short_name: "Aurral",
+          name: "528hz",
+          short_name: "528hz",
           description: "Find new music, get it, and play it, all on your own server.",
           theme_color: "#000000",
           background_color: "#000000",
@@ -127,19 +128,19 @@ export default defineConfig(({ mode }) => {
           start_url: basePath,
           icons: [
             {
-              src: `${basePath}icons/aurral-icon-192.png`,
+              src: `${basePath}icons/528hz-192-v1.png`,
               sizes: "192x192",
               type: "image/png",
               purpose: "any",
             },
             {
-              src: `${basePath}icons/aurral-icon-512.png`,
+              src: `${basePath}icons/528hz-512-v1.png`,
               sizes: "512x512",
               type: "image/png",
               purpose: "any",
             },
             {
-              src: `${basePath}icons/aurral-icon-maskable-512.png`,
+              src: `${basePath}icons/528hz-maskable-v1.png`,
               sizes: "512x512",
               type: "image/png",
               purpose: "maskable",

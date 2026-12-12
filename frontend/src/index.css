@@ -2165,14 +2165,6 @@ textarea:disabled {
   flex-shrink: 0;
 }
 
-.site-logo--pumpkin {
-  scale: 1.4;
-}
-
-.sidebar-logo.site-logo--pumpkin {
-  margin-inline: 0.3rem;
-}
-
 .sidebar-title {
   color: var(--sidebar-brand-ink, var(--aurral-text));
   font-size: var(--aurral-font-md);

@@ -12,6 +12,8 @@
   <a href="https://github.com/sponsors/lklynet/"><img src="https://img.shields.io/github/sponsors/lklynet?label=Sponsor&logo=GitHub-Sponsors&logoColor=fe8a76" alt="Sponsor" /></a>
 </p>
 
+<p align="center">528hz is the web app identity for this fork of <a href="https://github.com/lklynet/aurral">Aurral</a> by lklynet and contributors.</p>
+
 <p align="center">Own your music. Skip the busywork. Discover, download, and listen anywhere. Desktop app or Docker container.</p>
 
 <p align="center">

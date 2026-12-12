@@ -10,7 +10,7 @@ import { useAurralAccount } from "../contexts/AurralAccountContext";
 import { OnboardingAccount } from "./OnboardingAccount";
 import { approveConnectLink, type ConnectSession } from "../hosted/connectAuth.ts";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-import { useSiteLogo } from "../hooks/useSiteLogo";
+import { APP_MARK, APP_NAME } from "../appBrand";
 import {
   OnboardingStep,
   OnboardingStepHeader,
@@ -188,7 +188,7 @@ function OnboardingMusicStep({
 }) {
   return (
     <OnboardingStep>
-      <OnboardingStepHeader title="Where should Aurral save your music?" />
+      <OnboardingStepHeader title={`Where should ${APP_NAME} save your music?`} />
       <div className="onboarding-field">
         <label htmlFor="onboarding-download-folder">Library folder</label>
         <DownloadFolderField
@@ -394,7 +394,6 @@ function onboardingView(
 
 function Onboarding() {
   useDocumentTitle("Setup");
-  const logo = useSiteLogo();
   const [step, setStep] = useState(0);
   const [localOnly, setLocalOnly] = useState(onThisComputer);
   const [authUser, setAuthUser] = useState("admin");
@@ -503,12 +502,12 @@ function Onboarding() {
         {view.showSignIn && (
           <OnboardingStep>
             <img
-              src={logo.src}
-              alt="Aurral"
-              className={`onboarding-logo-anchor onboarding-logo-anchor--hero${logo.className}`}
+              src={APP_MARK}
+              alt={APP_NAME}
+              className="onboarding-logo-anchor onboarding-logo-anchor--hero"
             />
             <OnboardingStepHeader
-              title="Welcome to Aurral"
+              title={`Welcome to ${APP_NAME}`}
               titleClassName="onboarding-title--hero"
             />
             {hubLink.state === "none" ? (

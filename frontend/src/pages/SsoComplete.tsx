@@ -7,7 +7,7 @@ import { invalidateBootstrapCache } from "../utils/appHealth.ts";
 import { parseResponse } from "hono/client";
 import { authClient } from "../utils/api/clients/auth.ts";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-import { useSiteLogo } from "../hooks/useSiteLogo";
+import { APP_MARK, APP_NAME } from "../appBrand";
 import { DotLoader } from "../components/DotLoader";
 import { consumeShareImport } from "../utils/shareLink.ts";
 import { readApiError } from "../utils/api/errors.ts";
@@ -45,7 +45,6 @@ const exchangeSsoCode = (provider: string, code: string) => {
 
 const SsoComplete = () => {
   useDocumentTitle("Signing in");
-  const logo = useSiteLogo();
   const navigate = useNavigate();
   const { refreshAuth } = useAuth();
   const [ssoParams] = useState(consumeSsoParams);
@@ -97,7 +96,7 @@ const SsoComplete = () => {
       <main className="login-page sso-complete-page">
         <div className="login-card">
           <div className="login-header">
-            <img src={logo.src} alt="Aurral" className={`login-logo${logo.className}`} />
+            <img src={APP_MARK} alt={APP_NAME} className="login-logo" />
             <h1 className="login-title">Sign-in failed</h1>
             <p className="login-subtitle login-subtitle--error" role="alert">
               {error}
@@ -115,7 +114,7 @@ const SsoComplete = () => {
     <main className="login-page sso-complete-page">
       <div className="login-card sso-complete-card">
         <div className="login-header">
-          <img src={logo.src} alt="Aurral" className={`login-logo${logo.className}`} />
+          <img src={APP_MARK} alt={APP_NAME} className="login-logo" />
           <h1 className="login-title">Signing you in</h1>
           <p className="login-subtitle" role="status" aria-live="polite">
             Signing in…

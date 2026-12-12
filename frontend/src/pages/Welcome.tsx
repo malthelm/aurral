@@ -5,7 +5,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { DISCOVERY_FEEDBACK_LIMIT } from "../../../lib/discoveryFeedback.ts";
 import { useAuth } from "../contexts/AuthContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-import { useSiteLogo } from "../hooks/useSiteLogo";
+import { APP_MARK } from "../appBrand";
 import { parseResponse } from "hono/client";
 import { connectStatusQueryOptions } from "../queryOptions.ts";
 import { queryClient, queryKeys } from "../queryClient.ts";
@@ -235,13 +235,12 @@ export default function Welcome() {
   const [imported, setImported] = useState<string | null>(null);
   const title = history ? "Bring your own history" : "Pick artists you love";
   useDocumentTitle(title);
-  const logo = useSiteLogo();
   const progress = (
     <div className="onboarding-progress__meta">
       <img
-        src={logo.src}
+        src={APP_MARK}
         alt=""
-        className={`onboarding-logo-anchor onboarding-logo-anchor--compact${logo.className}`}
+        className="onboarding-logo-anchor onboarding-logo-anchor--compact"
       />
       <span className="onboarding-progress__count">
         Step {ONBOARDING_STEP_COUNT} of {ONBOARDING_STEP_COUNT}

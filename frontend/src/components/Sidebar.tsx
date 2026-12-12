@@ -22,7 +22,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { useDownloadWorkerActivity } from "../hooks/useDownloadWorkerActivity";
 import { DEFAULT_SHOWS_FILTER } from "../navigation/showsNavConfig";
 import { DEFAULT_ACTIVITY_VIEW, buildActivityPath } from "../navigation/activityNavConfig";
-import { useSiteLogo } from "../hooks/useSiteLogo";
+import { APP_MARK, APP_NAME } from "../appBrand";
 import TooltipButton from "./TooltipButton";
 import SidebarPlaylists from "./SidebarPlaylists";
 
@@ -59,12 +59,10 @@ function SidebarBrand({
   stageBackdropVariant,
   isIcons,
   onToggle,
-  logo,
 }: {
   stageBackdropVariant: ReturnType<typeof resolveSidebarStageBackdropVariant> | null;
   isIcons: boolean;
   onToggle: () => void;
-  logo: ReturnType<typeof useSiteLogo>;
 }) {
   return (
     <div
@@ -84,8 +82,8 @@ function SidebarBrand({
         <Menu aria-hidden="true" />
       </TooltipButton>
       <RouteLink to="/" className="sidebar-logo-link">
-        <img src={logo.src} alt="Aurral logo" className={`sidebar-logo${logo.className}`} />
-        <span className="sidebar-title">Aurral</span>
+        <img src={APP_MARK} alt="" className="sidebar-logo" />
+        <span className="sidebar-title">{APP_NAME}</span>
       </RouteLink>
     </div>
   );
@@ -259,7 +257,6 @@ const isTicketmasterEnabled = (bootstrap: ReturnType<typeof useAuth>["bootstrap"
 function Sidebar({ mode, width = 208, onToggle, onRestorePlayer }: SidebarProps) {
   const location = useLocation();
   const { user, bootstrap } = useAuth();
-  const logo = useSiteLogo();
   const stageBackdropVariant = useSidebarStageBackdrop(user?.id);
   const sectionId = useSectionNav()?.id;
   const hasFlowAccess = hasSidebarFlowAccess(user);
@@ -296,7 +293,6 @@ function Sidebar({ mode, width = 208, onToggle, onRestorePlayer }: SidebarProps)
         stageBackdropVariant={stageBackdropVariant}
         isIcons={isIcons}
         onToggle={onToggle}
-        logo={logo}
       />
       <aside
         className={`sidebar-shell sidebar-shell--${modeSuffix} sidebar-shell--new ${translateClass}`}

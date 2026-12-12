@@ -1,12 +1,12 @@
 import { useEffect } from "react";
 
-const DEFAULT_TITLE = "Aurral";
+import { APP_NAME } from "../appBrand";
 
 let pageTitle = "";
 let nowPlayingTitle = "";
 
 function applyTitle() {
-  document.title = nowPlayingTitle || (pageTitle ? `${pageTitle} - Aurral` : DEFAULT_TITLE);
+  document.title = nowPlayingTitle || (pageTitle ? `${pageTitle} - ${APP_NAME}` : APP_NAME);
 }
 
 export function useDocumentTitle(title: string | null | undefined) {
