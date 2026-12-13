@@ -90,7 +90,6 @@ export default defineConfig(({ mode }) => {
           "favicon.ico",
           "favicon.svg",
           "icons/*.png",
-          "icons/528hz-v1.svg",
           "spotify-oauth-callback.js",
         ],
         workbox: {
@@ -128,19 +127,19 @@ export default defineConfig(({ mode }) => {
           start_url: basePath,
           icons: [
             {
-              src: `${basePath}icons/528hz-192-v1.png`,
+              src: `${basePath}icons/528hz-192-v2.png`,
               sizes: "192x192",
               type: "image/png",
               purpose: "any",
             },
             {
-              src: `${basePath}icons/528hz-512-v1.png`,
+              src: `${basePath}icons/528hz-512-v2.png`,
               sizes: "512x512",
               type: "image/png",
               purpose: "any",
             },
             {
-              src: `${basePath}icons/528hz-maskable-v1.png`,
+              src: `${basePath}icons/528hz-512-v2.png`,
               sizes: "512x512",
               type: "image/png",
               purpose: "maskable",

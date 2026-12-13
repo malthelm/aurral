@@ -53,11 +53,13 @@
   width: 3.5rem;
   height: 3.5rem;
   margin: 0 auto -0.75rem;
+  border-radius: var(--aurral-radius-lg);
 }
 
 .onboarding-logo-anchor--compact {
   width: 1.75rem;
   height: 1.75rem;
+  border-radius: var(--aurral-radius-sm);
 }
 
 .onboarding-step {
@@ -328,6 +330,7 @@
   width: 3rem;
   height: 3rem;
   margin: 0 auto 1.5rem;
+  border-radius: var(--aurral-radius-lg);
 }
 
 .login-title {
