@@ -9,6 +9,7 @@ import type { AppEnv } from "./middleware/requestUser.ts";
 import { corsHeaders, securityHeaders } from "./middleware/security.ts";
 import { api, handleError } from "./routes/api.ts";
 import frontend from "./routes/frontend.ts";
+import invite from "./routes/invite.ts";
 import sso from "./routes/sso.ts";
 import subsonic from "./routes/subsonic.ts";
 import { runInRequestContext } from "./services/requestContext.ts";
@@ -71,6 +72,7 @@ export const app = new Hono<AppEnv>({ strict: false })
   .route("/api", api)
   .route("/", subsonic)
   .route("/", sso)
+  .route("/", invite)
   .route("/", frontend)
   .notFound((c) =>
     c.req.path.startsWith("/api") ? c.json({ error: "Not found" }, 404) : c.text("Not found", 404),

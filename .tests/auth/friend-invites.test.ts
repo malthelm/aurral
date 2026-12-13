@@ -4,6 +4,7 @@ import { cleanupIsolatedState, setupIsolatedBackend } from "../helpers/backendTe
 import { signedInAs } from "../helpers/honoApp.ts";
 import { json, stubFetch } from "../helpers/stubFetch.ts";
 import { testUser } from "../helpers/userFixtures.ts";
+import invite from "../../backend/routes/invite.ts";
 
 const [isolatedState, { api }] = await setupIsolatedBackend(
   "friend-invites",
@@ -71,7 +72,7 @@ test("an admin gets a single-use signup link for the friends group, and the key 
   assert.equal(response.status, 201);
   assert.equal(response.headers.get("cache-control"), "no-store");
   assert.deepEqual(JSON.parse(text), {
-    url: "https://id.example.test/st/AbCdEf0123456789",
+    url: "https://music.example.test/invite#AbCdEf0123456789",
     expiresAt: "2026-12-13T12:00:00.000Z",
   });
   assert.ok(!text.includes(API_KEY));
@@ -98,7 +99,7 @@ test("an invite Pocket ID created without the friends group is deleted, not retu
   const response = await create();
   const text = await response.text();
   assert.equal(response.status, 502);
-  assert.ok(!text.includes("/st/") && !text.includes(API_KEY));
+  assert.ok(!text.includes("AbCdEf0123456789") && !text.includes(API_KEY));
   const cleanup = calls[1];
   assert.equal(cleanup?.init?.method, "DELETE");
   assert.equal(cleanup.url.pathname, "/api/admin/signup-tokens/token-id");
@@ -119,4 +120,28 @@ test("without the invite key the route reports that invites are not set up", asy
   const response = await create();
   assert.equal(response.status, 503);
   assert.equal(calls.length, 0);
+});
+
+test("the invite page previews as 528hz and only ever sends people to the issuer's signup", async () => {
+  const response = await invite.request("https://attacker.example/invite", {
+    headers: { "user-agent": "facebookexternalhit/1.1 Facebot Twitterbot/1.0" },
+  });
+  const html = await response.text();
+  const attr = (pattern: RegExp) => pattern.exec(html)?.[1];
+
+  assert.equal(response.status, 200);
+  assert.equal(attr(/property="og:title" content="([^"]+)"/), "Join 528hz");
+  assert.equal(
+    attr(/property="og:image" content="([^"]+)"/),
+    "https://music.example.test/og/528hz-900-v2.png",
+  );
+  assert.equal(
+    attr(/rel="apple-touch-icon"[^>]*href="([^"]+)"/),
+    "https://music.example.test/icons/528hz-touch-v2.png",
+  );
+  assert.equal(attr(/data-signup="([^"]+)"/), "https://id.example.test/st/");
+  assert.ok(!html.includes("attacker") && !html.includes(API_KEY));
+
+  delete process.env.POCKET_ID_INVITE_API_KEY;
+  assert.equal((await invite.request("/invite")).status, 404);
 });

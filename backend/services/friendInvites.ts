@@ -25,8 +25,14 @@ function inviteConfig() {
   const issuer = String(process.env.OIDC_ISSUER || "").trim();
   const apiKey = String(process.env.POCKET_ID_INVITE_API_KEY || "").trim();
   const groupId = String(process.env.POCKET_ID_INVITE_GROUP_ID || "").trim();
-  if (!isOidcEnabled() || !issuer || !apiKey || !groupId) return null;
-  return { origin: new URL(issuer).origin, apiKey, groupId };
+  const callback = String(process.env.OIDC_REDIRECT_URI || "").trim();
+  if (!isOidcEnabled() || !issuer || !apiKey || !groupId || !callback) return null;
+  return {
+    origin: new URL(issuer).origin,
+    appOrigin: new URL(callback).origin,
+    apiKey,
+    groupId,
+  };
 }
 
 export const friendInvitesEnabled = () => inviteConfig() !== null;
@@ -92,7 +98,55 @@ export async function createFriendInvite() {
   }
 
   return {
-    url: `${config.origin}/st/${token.token}`,
+    url: `${config.appOrigin}/invite#${token.token}`,
     expiresAt: new Date(token.expiresAt).toISOString(),
   };
+}
+
+const INVITE_TEXT = "You're invited to listen on 528hz. Make your account to get started.";
+
+export function friendInvitePage() {
+  const config = inviteConfig();
+  if (!config) return null;
+  const { appOrigin } = config;
+  const image = `${appOrigin}/og/528hz-900-v2.png`;
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>Join 528hz</title>
+    <meta name="description" content="${INVITE_TEXT}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="528hz" />
+    <meta property="og:title" content="Join 528hz" />
+    <meta property="og:description" content="${INVITE_TEXT}" />
+    <meta property="og:url" content="${appOrigin}/invite" />
+    <meta property="og:image" content="${image}" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="900" />
+    <meta property="og:image:height" content="900" />
+    <meta property="og:image:alt" content="The 528hz app icon" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Join 528hz" />
+    <meta name="twitter:description" content="${INVITE_TEXT}" />
+    <meta name="twitter:image" content="${image}" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/528hz-192-v2.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="${appOrigin}/icons/528hz-touch-v2.png" />
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #111; color: #eee; font: 17px/1.4 system-ui, sans-serif; text-align: center; }
+      img { width: 96px; height: 96px; border-radius: 22px; }
+    </style>
+    <script src="/invite.js" defer></script>
+  </head>
+  <body data-signup="${config.origin}/st/">
+    <main>
+      <img src="/icons/528hz-192-v2.png" alt="" />
+      <h1>Join 528hz</h1>
+      <p id="invite-status">Opening sign-up…</p>
+    </main>
+  </body>
+</html>
+`;
 }
