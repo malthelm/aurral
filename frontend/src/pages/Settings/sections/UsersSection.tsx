@@ -23,6 +23,7 @@ import {
 } from "../SettingsLayout";
 import { GRANULAR_PERMISSIONS } from "../constants";
 import { EditUserPage, NewUserPage, PermissionsGroup, describeUser } from "./users/UserPages";
+import { FriendInvite } from "./users/FriendInvite";
 import { serverUrl } from "../../../utils/server.ts";
 
 type GoogleSettings = NonNullable<SettingsState["integrations"]["google"]>;
@@ -383,7 +384,7 @@ function SignInAndAccessGroup({ users }: { users: ReturnType<typeof useSettingsU
 
 export function UsersSection() {
   const item = useSettingsItem();
-  const { user: me } = useAuth();
+  const { user: me, bootstrap } = useAuth();
   const { settings } = useServerSettings();
   const users = useSettingsUsers();
 
@@ -408,6 +409,7 @@ export function UsersSection() {
 
   return (
     <SettingsPage title="Users">
+      {bootstrap?.friendInvites ? <FriendInvite /> : null}
       <UsersGroup users={users} />
       <SignInAndAccessGroup users={users} />
     </SettingsPage>

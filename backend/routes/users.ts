@@ -40,6 +40,7 @@ import { asAppError } from "../../lib/errors.ts";
 import { normalizeDiscoverLayout } from "../../lib/discoverLayout.ts";
 import { getBlendSetting, setBlendSetting } from "../services/discovery/mixes.ts";
 import { flowPlaylistConfig } from "../services/playlists/flowPlaylistConfig.ts";
+import { createFriendInvite, FriendInviteError } from "../services/friendInvites.ts";
 
 type UserUpdate = Parameters<typeof userOps.updateUser>[1];
 
@@ -294,6 +295,17 @@ export default new Hono<AppEnv>()
     } catch (e) {
       const failure = asAppError(e);
       return c.json({ error: "Failed to create user", message: failure?.message }, 500);
+    }
+  })
+  .post("/friend-invites", requireAuth, requireAdmin, async (c) => {
+    c.header("Cache-Control", "no-store");
+    try {
+      return c.json(await createFriendInvite(), 201);
+    } catch (error) {
+      if (error instanceof FriendInviteError) {
+        return c.json({ error: "Couldn't create invite", message: error.message }, error.status);
+      }
+      throw error;
     }
   })
   .patch("/:id", requireAuth, validate("json", updateUserBody), (c) => {

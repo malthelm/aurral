@@ -17,6 +17,7 @@ import {
   getLocalNetworkBypassStatus,
 } from "../services/auth.ts";
 import { getOidcBootstrapInfo } from "../services/oidcAuth.ts";
+import { friendInvitesEnabled } from "../services/friendInvites.ts";
 import { pendingLidarrConversion } from "../services/lidarrConversionReport.ts";
 import { isGoogleLoginEnabled } from "../services/googleAuth.ts";
 import { isDirectHubSignInEnabled } from "../services/hubSignIn.ts";
@@ -247,6 +248,7 @@ type BootstrapPayload = {
   inboxEnabled?: boolean;
   wrapped?: { year: number; preview: boolean };
   lidarrConversion?: NonNullable<ReturnType<typeof pendingLidarrConversion>>;
+  friendInvites?: boolean;
   newsConfigured?: boolean;
   metadataConfigured?: boolean;
   prowlarrConfigured?: boolean;
@@ -276,6 +278,7 @@ function applySignedInBootstrap(
   if (wrapped) payload.wrapped = { year: wrapped.year, preview: wrapped.preview };
   const lidarrConversion = currentUser.role === "admin" ? pendingLidarrConversion() : null;
   if (lidarrConversion) payload.lidarrConversion = lidarrConversion;
+  if (currentUser.role === "admin" && friendInvitesEnabled()) payload.friendInvites = true;
   payload.rootFolderConfigured = Boolean(resolveDownloadRoot());
   payload.ticketmasterConfigured = !!getTicketmasterApiKey();
   payload.inboxEnabled = Object.values(settings.inbox).some(Boolean);

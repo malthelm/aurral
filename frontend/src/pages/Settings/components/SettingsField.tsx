@@ -1,10 +1,15 @@
-import { useState, type InputHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import {
+  useState,
+  type ComponentPropsWithRef,
+  type InputHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from "react";
 
 export function SettingsInput({
   className = "",
   suffix,
   ...props
-}: InputHTMLAttributes<HTMLInputElement> & { suffix?: string }) {
+}: ComponentPropsWithRef<"input"> & { suffix?: string }) {
   const input = <input className={`input${className ? ` ${className}` : ""}`} {...props} />;
   if (!suffix) return input;
   return (

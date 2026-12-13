@@ -1,0 +1,5 @@
+@media (pointer: coarse) {
+  .friend-invite .btn {
+    min-height: 2.75rem;
+  }
+}
