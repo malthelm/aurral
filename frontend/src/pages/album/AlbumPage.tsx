@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
-import { AlertCircle, DownloadCloud, EyeOff, Share } from "../../components/icons";
+import { AlertCircle, DownloadCloud, EyeOff, Share, Users } from "../../components/icons";
 import AddActionButton from "../../components/AddActionButton";
 import { DotLoader } from "../../components/DotLoader";
 import { FriendDot } from "../../components/FriendSourceDot";
@@ -90,8 +90,10 @@ import { useAlbumEditions } from "./useAlbumEditions.tsx";
 import { getApiErrorMessage } from "../../utils/api/errors.ts";
 import { LibraryScanProgress } from "../library/LibraryScanProgress.tsx";
 import { useLibraryRescan } from "../library/libraryRescans.ts";
+import type { AlbumCreditsTarget } from "./AlbumCreditsDialog.tsx";
 
 const ArtworkLightbox = lazy(() => import("../../components/ArtworkLightbox.tsx"));
+const AlbumCreditsDialog = lazy(() => import("./AlbumCreditsDialog.tsx"));
 const StatePanel = lazy(() => import("../../components/StatePanel"));
 
 type AlbumRef = ReturnType<typeof parseAlbumRef>;
@@ -381,6 +383,36 @@ function buildAlbumTrackRow(params: {
   };
 }
 
+function withCreditsMenuItem(
+  row: TrackListRow,
+  releaseTrack: ReleaseGroupTrack | null,
+  onShowCredits: (target: AlbumCreditsTarget) => void,
+): TrackListRow {
+  const items = row.menu?.items;
+  if (!releaseTrack || !row.menu || !items) return row;
+  const track = {
+    recordingMbid: releaseTrack.id,
+    discNumber: releaseTrack.discNumber,
+    position: releaseTrack.position,
+    title: releaseTrack.title,
+  };
+  const credits: LibraryMenuItem = {
+    id: "credits",
+    label: "Credits",
+    icon: Users,
+    onSelect: () => onShowCredits({ track }),
+  };
+  const anchor = [
+    items.findIndex((item) => item.id === "info"),
+    items.findIndex((item) => item.id === "add-to-playlist"),
+  ].find((index) => index >= 0);
+  const at = anchor === undefined ? items.length : anchor + 1;
+  return {
+    ...row,
+    menu: { ...row.menu, items: [...items.slice(0, at), credits, ...items.slice(at)] },
+  };
+}
+
 function findHighlightKey(entries: AlbumEntry[], trackParam: string) {
   if (!trackParam) return null;
   const match = entries.find((entry) =>
@@ -654,31 +686,75 @@ function AlbumHeaderMeta({
   );
 }
 
-function AlbumLabelFooter({ rel }: { rel: ReturnType<typeof useAlbumReleaseData> }) {
-  const visible = (
-    rel.editions.viewing?.labels ??
-    rel.releaseDetailsQuery.data?.labels ??
-    []
-  ).filter((label) => label.name);
-  if (visible.length === 0) return null;
+const albumLabels = (rel: ReturnType<typeof useAlbumReleaseData>) =>
+  (rel.editions.viewing?.labels ?? rel.releaseDetailsQuery.data?.labels ?? []).filter(
+    (label) => label.name,
+  );
+
+function AlbumLabelFooter({
+  rel,
+  onShowCredits,
+}: {
+  rel: ReturnType<typeof useAlbumReleaseData>;
+  onShowCredits: () => void;
+}) {
+  const visible = albumLabels(rel);
+  if (visible.length === 0 && !rel.releaseGroupMbid) return null;
   return (
     <footer className="album-label-footer">
-      {visible.map((label, index) => (
-        <Fragment key={label.id ?? `${label.name}-${index}`}>
-          {index > 0 ? <span className="album-label-footer__sep">, </span> : null}
-          {label.id ? (
-            <RouteLink to={`/label/${label.id}`} className="album-label-footer__link">
-              {label.name}
-            </RouteLink>
-          ) : (
-            <span>{label.name}</span>
-          )}
-          {label.catalogNumber ? (
-            <span className="album-label-footer__catno"> · {label.catalogNumber}</span>
-          ) : null}
-        </Fragment>
-      ))}
+      <span>
+        {visible.map((label, index) => (
+          <Fragment key={label.id ?? `${label.name}-${index}`}>
+            {index > 0 ? <span className="album-label-footer__sep">, </span> : null}
+            {label.id ? (
+              <RouteLink to={`/label/${label.id}`} className="album-label-footer__link">
+                {label.name}
+              </RouteLink>
+            ) : (
+              <span>{label.name}</span>
+            )}
+            {label.catalogNumber ? (
+              <span className="album-label-footer__catno"> · {label.catalogNumber}</span>
+            ) : null}
+          </Fragment>
+        ))}
+      </span>
+      {rel.releaseGroupMbid ? (
+        <button type="button" className="btn btn-secondary btn-sm" onClick={onShowCredits}>
+          <Users className="artist-icon-sm" aria-hidden="true" />
+          Credits
+        </button>
+      ) : null}
     </footer>
+  );
+}
+
+function AlbumCredits({
+  rel,
+  target,
+  onClose,
+}: {
+  rel: ReturnType<typeof useAlbumReleaseData>;
+  target: AlbumCreditsTarget | null;
+  onClose: () => void;
+}) {
+  if (!target || !rel.releaseGroupMbid) return null;
+  return (
+    <Suspense fallback={null}>
+      <AlbumCreditsDialog
+        releaseGroupMbid={rel.releaseGroupMbid}
+        release={rel.editions.viewing?.id}
+        released={
+          (rel.editions.previewRelease
+            ? rel.editions.viewing?.date
+            : rel.release["first-release-date"]) || null
+        }
+        labels={albumLabels(rel)}
+        title={rel.title}
+        target={target}
+        onClose={onClose}
+      />
+    </Suspense>
   );
 }
 
@@ -1409,6 +1485,7 @@ function useAlbumPresentation(params: {
   canAddAlbum: boolean;
   trackParam: string;
   getQueueItems: ReturnType<typeof useQueueTrackActions>;
+  onShowCredits: (target: AlbumCreditsTarget) => void;
 }) {
   const { lib, rel } = params;
   const albumTracks = lib.albumState.albumTracks;
@@ -1504,25 +1581,29 @@ function useAlbumPresentation(params: {
   });
   const friendCtx = useAlbumFriendContext(lib.isPreviewLibrary, lib.libraryAlbum, albumTracks);
   const rows = entries.map((entry, index) =>
-    buildAlbumTrackRow({
-      entry,
-      section: sections[index],
-      libraryAlbum: lib.libraryAlbum,
-      libraryArtist: lib.libraryArtist,
-      albumTracks,
-      albumFriend: friendCtx.albumFriend,
-      connectedFriendsById: friendCtx.connectedFriendsById,
-      actions: lib.actions,
-      preview,
-      releaseRows,
-      getQueueItems: params.getQueueItems,
-      playbackSource,
-      previewRelease: rel.editions.previewRelease,
-      tracksPlaceholder,
-      splitEditions,
-      hasMissingTracks,
-      creditFor,
-    }),
+    withCreditsMenuItem(
+      buildAlbumTrackRow({
+        entry,
+        section: sections[index],
+        libraryAlbum: lib.libraryAlbum,
+        libraryArtist: lib.libraryArtist,
+        albumTracks,
+        albumFriend: friendCtx.albumFriend,
+        connectedFriendsById: friendCtx.connectedFriendsById,
+        actions: lib.actions,
+        preview,
+        releaseRows,
+        getQueueItems: params.getQueueItems,
+        playbackSource,
+        previewRelease: rel.editions.previewRelease,
+        tracksPlaceholder,
+        splitEditions,
+        hasMissingTracks,
+        creditFor,
+      }),
+      entry.releaseTrack,
+      params.onShowCredits,
+    ),
   );
 
   return {
@@ -1571,6 +1652,7 @@ function AlbumPage() {
   const { isDiscoverSectionActive } = useDiscoverRecent();
   const rescan = useLibraryRescan();
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [creditsTarget, setCreditsTarget] = useState<AlbumCreditsTarget | null>(null);
 
   const canAddAlbum = hasPermission("addAlbum");
   const forcePreview = import.meta.env.DEV && searchParams.get("preview") === "1";
@@ -1595,6 +1677,7 @@ function AlbumPage() {
     canAddAlbum,
     trackParam: searchParams.get("track") || "",
     getQueueItems,
+    onShowCredits: setCreditsTarget,
   });
   const { downloadAlbum, requesting } = useAlbumDownload({
     releaseGroupMbid: rel.releaseGroupMbid,
@@ -1735,7 +1818,8 @@ function AlbumPage() {
         highlightKey={view.highlightKey}
         loading={lib.libraryLoading || view.tracksLoading}
       />
-      <AlbumLabelFooter rel={rel} />
+      <AlbumLabelFooter rel={rel} onShowCredits={() => setCreditsTarget({ track: null })} />
+      <AlbumCredits rel={rel} target={creditsTarget} onClose={() => setCreditsTarget(null)} />
       {lightboxOpen ? (
         <Suspense fallback={null}>
           <ArtworkLightbox

@@ -163,6 +163,10 @@ export const scenarios: Scenario[] = [
     requests: () => [`/api/artists/release-group/${DISCOVER_ALBUM}/tracks`],
   },
   {
+    name: "discover album credits",
+    requests: () => [`/api/artists/release-group/${DISCOVER_ALBUM}/credits`],
+  },
+  {
     name: "discover album editions",
     requests: () => [`/api/artists/release-group/${DISCOVER_ALBUM}/editions`],
   },

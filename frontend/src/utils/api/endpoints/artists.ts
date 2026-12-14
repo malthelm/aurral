@@ -63,6 +63,22 @@ export const getReleaseGroupTracks = (
     ),
   );
 
+export type ReleaseGroupCredits = InferResponseType<
+  (typeof artistsClient)["release-group"][":mbid"]["credits"]["$get"],
+  200
+>["credits"];
+
+export const getReleaseGroupCredits = (
+  mbid: string,
+  { release, signal }: { release?: string; signal?: AbortSignal } = {},
+) =>
+  parseResponse(
+    artistsClient["release-group"][":mbid"].credits.$get(
+      { param: { mbid: encodeURIComponent(mbid) }, query: { release: release || undefined } },
+      { init: { signal } },
+    ),
+  ).then(({ credits }) => credits);
+
 export type AlbumEditions = InferResponseType<
   (typeof artistsClient)["release-group"][":mbid"]["editions"]["$get"],
   200

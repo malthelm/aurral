@@ -235,6 +235,14 @@
       }
     }
   },
+  "discover album credits": {
+    "queries": {
+      "cold": 4,
+      "warm": 4
+    },
+    "bytes": 16,
+    "scans": []
+  },
   "discover album editions": {
     "queries": {
       "cold": 4,
