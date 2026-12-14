@@ -17,6 +17,7 @@ import {
   getArtistByMbid,
   getAlbumByMbid,
   getAlbumTracksByAlbumMbid,
+  getReleaseCredits,
   isMetadataNotFoundError,
 } from "../../../services/providers/metadataProvider.ts";
 import {
@@ -318,6 +319,26 @@ export default new Hono<AppEnv>()
         message: failure?.message,
       });
       return c.json({ error: "Failed to fetch tracks", message: failure?.message }, 500);
+    }
+  })
+  .get("/release-group/:mbid/credits", noCache, validate("query", editionQuery), async (c) => {
+    const mbid = c.req.param("mbid");
+    if (!UUID_REGEX.test(mbid)) return c.json({ error: "Invalid MBID format" }, 400);
+    const { release } = c.req.valid("query");
+    try {
+      const group = await getAlbumByMbid(mbid, { withFallbackReleases: true });
+      const edition = chooseAlbumEdition(group, release);
+      const credits = edition
+        ? await getReleaseCredits(edition.id, { signal: c.req.raw.signal })
+        : null;
+      return c.json({ credits }, 200);
+    } catch (error) {
+      if (isMetadataNotFoundError(error)) return c.json({ credits: null }, 200);
+      logger.info("releaseGroup", "Album credits unavailable", {
+        mbid,
+        message: asAppError(error)?.message,
+      });
+      return metadataUnavailable(c, error);
     }
   })
   .get("/release-group/:mbid/previews", noCache, validate("query", previewsQuery), async (c) => {

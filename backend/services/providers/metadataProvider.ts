@@ -62,6 +62,12 @@ import {
 import { readMany, readOne } from "../integrationData.ts";
 import { albumSearchTexts, parseSearchQuery, rankByMatch } from "../searchText.ts";
 import { runSharedInflight, type InflightRequests } from "../sharedInflight.ts";
+import {
+  musicbrainzReleaseCreditsSchema,
+  releaseCreditsSchema,
+  toReleaseCredits,
+  type ReleaseCredits,
+} from "./releaseCredits.ts";
 import { logger, safeLogDiagnostic } from "../logger.ts";
 import { isServingRequest } from "../requestContext.ts";
 
@@ -292,6 +298,7 @@ const musicbrainzReleaseDetailInflight: InflightRequests<{
   releaseGroupMbid: string | null;
   release: NormalizedRelease;
 } | null> = new Map();
+const musicbrainzReleaseCreditsInflight: InflightRequests<ReleaseCredits | null> = new Map();
 const METADATA_MAX_RETRIES = 1;
 const metadataPause = createOutagePause("AurralBrainz");
 // The search service allows each address 60 uncached searches a minute. Work
@@ -328,6 +335,7 @@ export function clearMetadataProviderCaches() {
   musicbrainzRecordingReleasesInflight.clear();
   musicbrainzReleaseByTrackInflight.clear();
   musicbrainzReleaseDetailInflight.clear();
+  musicbrainzReleaseCreditsInflight.clear();
 }
 
 function getSettingsMetadata() {
@@ -1489,6 +1497,63 @@ export async function getReleaseByMbid(
     }
     throw error;
   }
+}
+
+const RELEASE_CREDITS_INC = "recordings+artist-rels+recording-level-rels+work-rels+work-level-rels";
+const storedReleaseCreditsSchema = v.nullable(releaseCreditsSchema);
+
+function fetchReleaseCredits(id: string, cacheKey: string, signal?: AbortSignal) {
+  return runSharedInflight(
+    musicbrainzReleaseCreditsInflight,
+    cacheKey,
+    async (sharedSignal: AbortSignal) => {
+      try {
+        const credits = toReleaseCredits(
+          await musicbrainzGet(
+            musicbrainzReleaseCreditsSchema,
+            `/release/${id}`,
+            { inc: RELEASE_CREDITS_INC },
+            { signal: sharedSignal },
+          ),
+        );
+        await storeMetadata(cacheKey, credits, {
+          freshTtlSeconds: METADATA_ENTITY_CACHE_TTL_SECONDS,
+          staleTtlSeconds: METADATA_ENTITY_STALE_TTL_SECONDS,
+        });
+        return credits;
+      } catch (error) {
+        if (asAppError(error)?.response?.status !== 404) {
+          if (!sharedSignal.aborted) musicbrainzFallbackErrors.set(cacheKey, { error });
+          throw error;
+        }
+        await storeMetadata(cacheKey, null, {
+          freshTtlSeconds: METADATA_NOT_FOUND_CACHE_TTL_SECONDS,
+          staleTtlSeconds: 0,
+        });
+        return null;
+      }
+    },
+    { signal },
+  );
+}
+
+// One MusicBrainz lookup per edition, made only when someone opens its credits.
+// AurralBrainz does not carry relationship credits.
+export async function getReleaseCredits(
+  releaseMbid: string,
+  { signal }: MetadataRequestOptions = {},
+): Promise<ReleaseCredits | null> {
+  const id = releaseMbid.trim().toLowerCase();
+  if (!UUID_REGEX.test(id)) return null;
+  const cacheKey = `musicbrainz:release-credits:${id}`;
+  const cached = await readCachedMetadata(cacheKey, storedReleaseCreditsSchema);
+  if (!cached) {
+    const failure = musicbrainzFallbackErrors.get(cacheKey);
+    if (failure) throw failure.error;
+    return fetchReleaseCredits(id, cacheKey, signal);
+  }
+  if (cached.stale) void fetchReleaseCredits(id, cacheKey).catch(() => {});
+  return cached.value;
 }
 
 export async function getAlbumTracksByAlbumMbid(

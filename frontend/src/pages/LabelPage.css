@@ -146,6 +146,11 @@
 }
 
 .album-label-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
   padding-top: 16px;
   font-size: var(--aurral-font-xs);
   color: var(--aurral-text-subtle);
