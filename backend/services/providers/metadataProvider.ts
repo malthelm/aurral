@@ -1502,7 +1502,9 @@ export async function getReleaseByMbid(
 const RELEASE_CREDITS_INC = "recordings+artist-rels+recording-level-rels+work-rels+work-level-rels";
 const storedReleaseCreditsSchema = v.nullable(releaseCreditsSchema);
 
-function fetchReleaseCredits(id: string, cacheKey: string, signal?: AbortSignal) {
+async function fetchReleaseCredits(id: string, cacheKey: string, signal?: AbortSignal) {
+  const failure = musicbrainzFallbackErrors.get(cacheKey);
+  if (failure) throw failure.error;
   return runSharedInflight(
     musicbrainzReleaseCreditsInflight,
     cacheKey,
@@ -1547,11 +1549,7 @@ export async function getReleaseCredits(
   if (!UUID_REGEX.test(id)) return null;
   const cacheKey = `musicbrainz:release-credits:${id}`;
   const cached = await readCachedMetadata(cacheKey, storedReleaseCreditsSchema);
-  if (!cached) {
-    const failure = musicbrainzFallbackErrors.get(cacheKey);
-    if (failure) throw failure.error;
-    return fetchReleaseCredits(id, cacheKey, signal);
-  }
+  if (!cached) return fetchReleaseCredits(id, cacheKey, signal);
   if (cached.stale) void fetchReleaseCredits(id, cacheKey).catch(() => {});
   return cached.value;
 }

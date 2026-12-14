@@ -145,3 +145,41 @@ test("credits are fetched once per release and a missing release is remembered",
     clearMetadataProviderCaches();
   }
 });
+
+test("a failed refresh of stale credits waits out the failure cooldown", async () => {
+  clearMetadataProviderCaches();
+  let failing = false;
+  let calls = 0;
+  const failed = Promise.withResolvers<void>();
+  const get = vi.spyOn(http, "get").mockImplementation(async (url) => {
+    calls += 1;
+    if (!failing) return { status: 200, statusText: "OK", headers: {}, data: musicbrainzRelease };
+    failed.resolve();
+    throw new HttpError(
+      "Server error",
+      { method: "GET", url },
+      { response: { status: 500, statusText: "Server Error", headers: {}, data: {} } },
+    );
+  });
+  try {
+    const fresh = await getReleaseCredits(RELEASE);
+    vi.setSystemTime(Date.now() + 8 * 24 * 60 * 60 * 1000);
+    failing = true;
+
+    assert.deepEqual(await getReleaseCredits(RELEASE), fresh);
+    await failed.promise;
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(await getReleaseCredits(RELEASE), fresh);
+    assert.deepEqual(await getReleaseCredits(RELEASE), fresh);
+    await vi.advanceTimersByTimeAsync(5_000);
+    assert.equal(calls, 2);
+
+    vi.setSystemTime(Date.now() + 6 * 60 * 1000);
+    assert.deepEqual(await getReleaseCredits(RELEASE), fresh);
+    await vi.advanceTimersByTimeAsync(5_000);
+    assert.equal(calls, 3);
+  } finally {
+    get.mockRestore();
+    clearMetadataProviderCaches();
+  }
+});
