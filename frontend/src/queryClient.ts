@@ -203,6 +203,12 @@ export const queryKeys = {
     id,
     release || null,
   ],
+  releaseGroupCredits: (id: MaybeText, release: MaybeText = null): QueryKey => [
+    "artists",
+    "release-group-credits",
+    id,
+    release || null,
+  ],
   releaseGroupEditions: (id: MaybeText): QueryKey => ["artists", "release-group-editions", id],
   releaseGroupPreviews: (id: MaybeText, hints: unknown): QueryKey => [
     "artists",
